@@ -3,12 +3,12 @@ import argparse
 import hashlib
 import io
 import json
-from pathlib import Path
 import re
 import shutil
 import sys
 import tarfile
 import urllib.request
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = ROOT / 'verification/engine-lock.json'

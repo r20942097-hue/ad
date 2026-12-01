@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import os
+
 os.environ.pop('BASH_ENV', None)
 os.environ['REMY_SHELL_EXPLICIT_CWD'] = '1'
 import subprocess

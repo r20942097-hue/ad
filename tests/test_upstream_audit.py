@@ -1,8 +1,8 @@
 import hashlib
-from pathlib import Path
 import sys
-from tempfile import TemporaryDirectory
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import audit_upstream
@@ -126,7 +126,8 @@ class UpstreamAuditTests(unittest.TestCase):
                 if path_self == audit_upstream.ROOT / 'verification/upstream-snapshots.json':
                     return fake_snapshots
                 return orig_read(path_self, *args, **kwargs)
-            import contextlib, io
+            import contextlib
+            import io
             with patch.object(Path, 'read_text', autospec=True, side_effect=fake_read_text), contextlib.redirect_stdout(io.StringIO()):
                 rc = audit_upstream.main(['--cache', str(cache), '--report', str(report)])
             self.assertEqual(rc, 0)

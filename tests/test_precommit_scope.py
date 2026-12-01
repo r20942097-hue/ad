@@ -1,12 +1,11 @@
 """Regression checks for the public filter repository's local guard."""
 from __future__ import annotations
 
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / ".github" / "hooks" / "pre-commit"
@@ -157,7 +156,7 @@ class PublicPreCommitScopeTests(unittest.TestCase):
                 if in_fence:
                     continue
                 for target in link_re.findall(inline_code_re.sub("", line)):
-                    if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I) or target.startswith("#"):
+                    if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.IGNORECASE) or target.startswith("#"):
                         continue
                     rel = unquote(target.split("#", 1)[0])
                     if not rel:

@@ -1,14 +1,14 @@
 """Generate network lists from filter-profiles.json; mirror export is explicit."""
 import argparse
-from datetime import datetime
 import difflib
 import ipaddress
 import json
 import os
-from pathlib import Path
 import re
 import sys
 import tempfile
+from datetime import datetime
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE_PATH = ROOT / "filter-profiles.json"

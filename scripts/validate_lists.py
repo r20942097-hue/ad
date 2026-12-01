@@ -1,9 +1,9 @@
 """Check metadata, duplicate rules and local include graphs; not a uBO parser."""
 import argparse
-from datetime import datetime
-from pathlib import Path
 import re
 import sys
+from datetime import datetime
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = ("Title", "Version", "Expires", "Homepage", "Description", "License")

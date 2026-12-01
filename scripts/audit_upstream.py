@@ -3,10 +3,10 @@ import argparse
 import csv
 import hashlib
 import json
-from pathlib import Path
 import re
 import sys
 import urllib.request
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -82,7 +82,7 @@ def audit(profiles, sources):
             domain = match.group(1)
             domains.setdefault(domain, {'domain': domain, 'rule_sets': [], 'references': []})['rule_sets'].append(name)
     for domain, item in sorted(domains.items()):
-        pattern = re.compile(r'(?<![A-Za-z0-9_-])' + re.escape(domain) + r'(?![A-Za-z0-9_.-])', re.I)
+        pattern = re.compile(r'(?<![A-Za-z0-9_-])' + re.escape(domain) + r'(?![A-Za-z0-9_.-])', re.IGNORECASE)
         for record, lines in sources:
             for number, line in enumerate(lines, 1):
                 if not line.strip() or line.startswith('!') or not pattern.search(line):
@@ -93,7 +93,7 @@ def audit(profiles, sources):
                                            'url': record['url'] + f'#L{number}', 'rule': line})
         item['review'] = ('例外参照あり・個別確認' if any(r['role'] != 'classification' for r in item['references'])
                           else '分類参照あり' if item['references'] else '選択した資料に参照なし・未判定')
-    return list(sorted(domains.values(), key=lambda item: item['domain']))
+    return sorted(domains.values(), key=lambda item: item['domain'])
 
 
 def main(argv=None) -> int:

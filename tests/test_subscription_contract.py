@@ -6,7 +6,14 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from check_subscription_contract import BASE, PUBLIC, check, check_path, main, required_license
+from check_subscription_contract import (
+    BASE,
+    PUBLIC,
+    check,
+    check_path,
+    main,
+    required_license,
+)
 
 
 class SubscriptionContractTests(unittest.TestCase):

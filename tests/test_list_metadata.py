@@ -1,7 +1,7 @@
-from pathlib import Path
 import sys
-from tempfile import TemporaryDirectory
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -114,6 +114,7 @@ class ListMetadataTests(unittest.TestCase):
     def test_cli_main_supports_root_and_help(self):
         import contextlib
         import io
+
         import validate_lists
 
         help_out = io.StringIO()

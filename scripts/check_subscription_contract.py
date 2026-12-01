@@ -4,6 +4,7 @@ This checks path permanence and basic headers; it neither parses filter rules
 nor replaces scripts/validate_lists.py or the actual engine checks.
 """
 from __future__ import annotations
+
 import argparse
 import json
 import sys
