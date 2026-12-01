@@ -3,8 +3,8 @@ set -eu
 
 # .githooks/pre-commit (v15 — 4リポ共通ローカルL2ゲート・fail-closed・Windows/Unix互換)
 # 有効化: リポジトリ直下で以下を1回実行
-#   mkdir -p .githooks && cp pre-commit.template .githooks/pre-commit
-#   chmod +x .githooks/pre-commit && git config core.hooksPath .githooks
+#   git config core.hooksPath .githooks
+# The tracked hook is already executable; no template copy is needed.
 
 run_python() {
   if command -v python3 >/dev/null 2>&1; then

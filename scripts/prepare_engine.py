@@ -32,6 +32,8 @@ def download(url, digest, target, cap):
 
 def extract_snapshot(content, directory, commit):
     expected = 'uBlock-' + commit
+    if directory.is_symlink() or (directory / expected).is_symlink():
+        raise ValueError('archive destination must not be a symlink')
     with tarfile.open(fileobj=io.BytesIO(content), mode='r:gz') as archive:
         for member in archive.getmembers():
             path = Path(member.name)
@@ -39,6 +41,13 @@ def extract_snapshot(content, directory, commit):
                     or path.parts[0] != expected or member.issym() or member.islnk()
                     or not (member.isdir() or member.isfile())):
                 raise ValueError('unsafe archive member')
+            # Validate every existing component before any extraction, including
+            # Python versions without tarfile.data_filter.
+            target = directory
+            for part in path.parts:
+                target = target / part
+                if target.is_symlink() or (hasattr(target, 'is_junction') and target.is_junction()):
+                    raise ValueError('unsafe archive destination link')
         archive.extractall(directory, filter='data') if hasattr(tarfile, 'data_filter') else archive.extractall(directory)
     return directory / expected
 

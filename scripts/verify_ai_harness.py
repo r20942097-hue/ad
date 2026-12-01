@@ -137,6 +137,27 @@ def _check_npmrc(npmrc: Path) -> list[str]:
     return errors
 
 
+def valid_context7_transport(config: object) -> bool:
+    """Allow only documented, non-ambiguous Context7 transport shapes."""
+    if not isinstance(config, dict):
+        return False
+    if set(config) == {"serverUrl"}:
+        return config["serverUrl"] in (
+            "https://mcp.context7.com/mcp",
+            "https://mcp.context7.com/mcp/oauth",
+        )
+    if set(config) != {"command", "args"} or config.get("command") != "npx":
+        return False
+    args = config.get("args")
+    if not isinstance(args, list) or not all(isinstance(arg, str) for arg in args):
+        return False
+    if args and args[0] in ("-y", "--yes"):
+        args = args[1:]
+    return len(args) == 1 and re.fullmatch(
+        r"@upstash/context7-mcp@\d+\.\d+\.\d+", args[0]
+    ) is not None
+
+
 def check_env_home(home: Path) -> list[str]:
     errors: list[str] = []
 
@@ -182,14 +203,10 @@ def check_env_home(home: Path) -> list[str]:
                     f"mcp_config.json: global mcpServers must be strictly ['context7'], got {list(servers.keys())}"
                 )
             else:
-                c7 = servers.get("context7", {})
-                if isinstance(c7, dict) and c7.get("command") == "npx":
-                    args = [str(a) for a in c7.get("args", [])]
-                    pkg_args = [a for a in args if not a.startswith("-")]
-                    if any(not re.search(r"@\d+\.\d+\.\d+", a) for a in pkg_args):
-                        errors.append(
-                            "mcp_config.json: context7 uses unpinned npx package (use OAuth serverUrl or pin @x.y.z)"
-                        )
+                if not valid_context7_transport(servers.get("context7")):
+                    errors.append(
+                        "mcp_config.json: context7 must use the official HTTPS serverUrl or an exact pinned npx package"
+                    )
         except Exception as exc:
             errors.append(f"Invalid JSON in {mcp_cfg}: {exc}")
 
