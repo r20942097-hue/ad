@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import contextlib
 import io
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -72,17 +74,25 @@ class VerifyRunnerTest(unittest.TestCase):
 
 
     def test_generate_lists_accepts_write_flag(self) -> None:
-        completed = verify.subprocess.run(
-            [sys.executable, "scripts/generate_lists.py", "--write", "--dry-run"],
-            cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False,
-        )
-        self.assertEqual(completed.returncode, 2)
-        completed_ok = verify.subprocess.run(
-            [sys.executable, "scripts/generate_lists.py", "--write"],
-            cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False,
-        )
-        self.assertEqual(completed_ok.returncode, 0)
-        self.assertIn("GENERATION PASSED", completed_ok.stdout)
+        # Exercise actual generation in a disposable tree, never the checkout.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "scripts").mkdir()
+            shutil.copy2(ROOT / "scripts" / "generate_lists.py", root / "scripts" / "generate_lists.py")
+            shutil.copy2(ROOT / "filter-profiles.json", root / "filter-profiles.json")
+
+            def generate(*args: str):
+                return verify.subprocess.run(
+                    [sys.executable, "scripts/generate_lists.py", *args],
+                    cwd=root, capture_output=True, text=True, encoding="utf-8", check=False,
+                )
+
+            self.assertEqual(generate("--write", "--dry-run").returncode, 2)
+            self.assertEqual(generate("--check").returncode, 1)
+            completed = generate("--write")
+            self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+            self.assertIn("GENERATION PASSED", completed.stdout)
+            self.assertEqual(generate("--check").returncode, 0)
 
     def test_workflows_pin_actions_and_restrict_tokens(self) -> None:
         import re
