@@ -4,6 +4,7 @@ This checks path permanence and basic headers; it neither parses filter rules
 nor replaces scripts/validate_lists.py or the actual engine checks.
 """
 from __future__ import annotations
+
 import argparse
 import json
 import sys
@@ -23,6 +24,8 @@ def required_license(name: str) -> str:
 
 
 def check_path(root: Path, name: str) -> list[str]:
+    if Path(root).is_symlink():
+        return ["symbolic link or linked ancestor"]
     problems = []
     path = root
     for part in Path(name).parts:

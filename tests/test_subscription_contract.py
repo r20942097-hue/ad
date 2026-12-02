@@ -6,7 +6,14 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from check_subscription_contract import BASE, PUBLIC, check, check_path, main, required_license
+from check_subscription_contract import (
+    BASE,
+    PUBLIC,
+    check,
+    check_path,
+    main,
+    required_license,
+)
 
 
 class SubscriptionContractTests(unittest.TestCase):
@@ -52,7 +59,7 @@ class SubscriptionContractTests(unittest.TestCase):
 
     def test_subscription_url_change_rejected(self):
         p = self.root / "ad.txt"
-        p.write_text(p.read_text().replace(BASE, "https://example.com/"))
+        p.write_text(p.read_text(encoding="utf-8").replace(BASE, "https://example.com/"), encoding="utf-8")
         self.assertIn("missing or changed subscription URL metadata", check_path(self.root, "ad.txt"))
 
     def test_required_subscription_header_removed(self):
@@ -71,7 +78,7 @@ class SubscriptionContractTests(unittest.TestCase):
 
     def test_bad_adblock_header(self):
         p = self.root / "ad.txt"
-        p.write_text(p.read_text().replace("[Adblock Plus 2.0]", "[Other]"))
+        p.write_text(p.read_text(encoding="utf-8").replace("[Adblock Plus 2.0]", "[Other]"), encoding="utf-8")
         self.assertIn("missing Adblock Plus header", check_path(self.root, "ad.txt"))
 
     def test_linked_public_file(self):
@@ -79,8 +86,14 @@ class SubscriptionContractTests(unittest.TestCase):
         p.unlink()
         try:
             p.symlink_to(self.root / "tracking.txt")
-        except (OSError, NotImplementedError):
-            self.skipTest("symlink unsupported")
+        except (OSError, NotImplementedError) as exc:
+            if not isinstance(exc, NotImplementedError) and getattr(exc, "winerror", None) != 1314:
+                raise
+            orig_is_symlink = Path.is_symlink
+            linked = {p, p.resolve()}
+            with patch.object(Path, "is_symlink", autospec=True, side_effect=lambda q: q in linked or orig_is_symlink(q)):
+                self.assertIn("symbolic link or linked ancestor", check_path(self.root, "ad.txt"))
+            return
         self.assertIn("symbolic link or linked ancestor", check_path(self.root, "ad.txt"))
 
     def test_linked_v2_ancestor(self):
@@ -89,13 +102,19 @@ class SubscriptionContractTests(unittest.TestCase):
         p.rename(external)
         try:
             p.symlink_to(external, target_is_directory=True)
-        except (OSError, NotImplementedError):
-            self.skipTest("symlink unsupported")
+        except (OSError, NotImplementedError) as exc:
+            if not isinstance(exc, NotImplementedError) and getattr(exc, "winerror", None) != 1314:
+                raise
+            orig_is_symlink = Path.is_symlink
+            linked = {p, p.resolve()}
+            with patch.object(Path, "is_symlink", autospec=True, side_effect=lambda q: q in linked or orig_is_symlink(q)):
+                self.assertIn("symbolic link or linked ancestor", check_path(self.root, "v2/ad.txt"))
+            return
         self.assertIn("symbolic link or linked ancestor", check_path(self.root, "v2/ad.txt"))
 
     def test_duplicate_license(self):
         p = self.root / "ad.txt"
-        p.write_text(p.read_text() + "! License: CC0-1.0\n")
+        p.write_text(p.read_text(encoding="utf-8") + "! License: CC0-1.0\n", encoding="utf-8")
         self.assertIn("license metadata mismatch", check_path(self.root, "ad.txt"))
 
     def test_cli_good(self):
@@ -106,6 +125,11 @@ class SubscriptionContractTests(unittest.TestCase):
         (self.root / "ad.txt").unlink()
         with patch("builtins.print"):
             self.assertEqual(main(["--root", str(self.root)]), 1)
+
+    def test_linked_root_directory(self):
+        orig_is_symlink = Path.is_symlink
+        with patch.object(Path, "is_symlink", autospec=True, side_effect=lambda q: q == self.root or orig_is_symlink(q)):
+            self.assertIn("symbolic link or linked ancestor", check_path(self.root, "ad.txt"))
 
 
 if __name__ == "__main__":

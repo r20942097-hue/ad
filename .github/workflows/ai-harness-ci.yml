@@ -1,0 +1,88 @@
+# .github/workflows/ai-harness-ci.yml
+# 4リポジトリ共通：最小権限・全Action40桁SHAピン留め済み L2 決定論的ハーネス＋秘密情報＋依存差分CI (v15 — 2026-12-01)
+# 配置手順:
+#   1. リポジトリ直下に `scripts/verify_ai_harness.py` を配置
+#   2. 本ファイルを `.github/workflows/ai-harness-ci.yml` として配置
+#   3. GitHub Settings > Branches > Branch protection で `ai-harness-gate` と `secret-scan` を必須チェックに設定
+
+name: AI Harness L2 Gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-harness-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ai-harness-gate:
+    name: AI Harness & Invariant Gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository (SHA-pinned, no persisted credentials)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Run deterministic AI harness & workflow security audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f "scripts/verify_ai_harness.py" ]; then
+            python3 scripts/verify_ai_harness.py --repo .
+          elif [ -f "verify_ai_harness.py" ]; then
+            python3 verify_ai_harness.py --repo .
+          else
+            echo "::error::verify_ai_harness.py not found in repository root or scripts/"
+            exit 1
+          fi
+
+  secret-scan:
+    name: Secret Scan (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout repository (full history for gitleaks)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Run gitleaks secret scan
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: 'false'
+
+  dependency-review:
+    name: Dependency Review (PR Supply Chain Gate)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Review dependency diffs
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high

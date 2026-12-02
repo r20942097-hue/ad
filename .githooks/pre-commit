@@ -1,0 +1,49 @@
+#!/bin/sh
+set -eu
+
+# .githooks/pre-commit (v15 — 4リポ共通ローカルL2ゲート・fail-closed・Windows/Unix互換)
+# 有効化: リポジトリ直下で以下を1回実行
+#   git config core.hooksPath .githooks
+# The tracked hook is already executable; no template copy is needed.
+
+run_python() {
+  if command -v python3 >/dev/null 2>&1; then
+    python3 "$@"
+  elif command -v python >/dev/null 2>&1; then
+    python "$@"
+  elif command -v py >/dev/null 2>&1; then
+    py -3 "$@"
+  else
+    echo "[ERROR] Python 3 not found (python3/python/py). Blocking commit (fail-closed)." >&2
+    return 1
+  fi
+}
+
+if [ -f "scripts/verify_ai_harness.py" ]; then
+  run_python scripts/verify_ai_harness.py --repo .
+elif [ -f "verify_ai_harness.py" ]; then
+  run_python verify_ai_harness.py --repo .
+else
+  echo "[ERROR] verify_ai_harness.py not found in scripts/ or repo root. Blocking commit." >&2
+  exit 1
+fi
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --redact --no-banner
+else
+  if [ "${GITLEAKS_STRICT:-0}" = "1" ]; then
+    echo "[ERROR] gitleaks not installed and GITLEAKS_STRICT=1. Blocking commit." >&2
+    exit 1
+  fi
+  echo "[WARN] gitleaks not installed; install gitleaks (CI secret-scan still enforces it)." >&2
+fi
+
+if [ -f ".github/hooks/pre-commit" ]; then
+  if [ -x ".github/hooks/pre-commit" ]; then
+    ./.github/hooks/pre-commit
+  elif command -v bash >/dev/null 2>&1; then
+    bash .github/hooks/pre-commit
+  else
+    sh .github/hooks/pre-commit
+  fi
+fi

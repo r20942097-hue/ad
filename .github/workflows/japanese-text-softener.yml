@@ -9,7 +9,21 @@ on:
       - 'tests/**'
       - 'filter-profiles.json'
       - 'verification/**'
+      - '.aglintrc.yaml'
+      - '.gitattributes'
+      - '.gitleaks.toml'
+      - '.github/copilot-instructions.md'
+      - '.github/dependabot.yml'
+      - '.github/hooks/**'
+      - '.github/pull_request_template.md'
+      - '.github/ISSUE_TEMPLATE/**'
       - '.github/workflows/japanese-text-softener.yml'
+      - '.cursor/rules/**'
+      - 'AGENTS.md'
+      - 'CHANGELOG.md'
+      - 'CLAUDE.md'
+      - 'README.md'
+      - 'ai/**'
   # PR では全変更で実行する（main の Ruleset 必須チェックのため、パス絞り込みなし）
   pull_request:
 
@@ -17,6 +31,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: softener-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -28,7 +46,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.13'
+          python-version: '3.14'
       - name: Fail if ZIP/7z archives are tracked
         run: |
           if git ls-files | grep -iE '\.(zip|7z)$'; then
@@ -46,7 +64,7 @@ jobs:
           tar xzf /tmp/gitleaks.tgz -C /tmp gitleaks
           /tmp/gitleaks dir --redact --no-banner --exit-code 1 --max-archive-depth 3 -c .gitleaks.toml .
       - name: Run filter regression tests
-        run: python -m unittest discover -s tests -p 'test_*.py' -v
+        run: python -m compileall -q scripts tests && python -m unittest discover -s tests -p 'test_*.py' -v && python scripts/verify.py --list >/dev/null && python scripts/validate_lists.py --help >/dev/null && python scripts/generate_lists.py --help >/dev/null && python scripts/check_subscription_contract.py --help >/dev/null && python scripts/prepare_engine.py --help >/dev/null && python scripts/audit_upstream.py --help >/dev/null
       - name: Check live Git source references without policy-version gates
         shell: bash
         run: |
@@ -64,7 +82,7 @@ jobs:
           guidance = (root / "AGENTS.md").read_text(encoding="utf-8")
           loop = (root / "ai/AUTONOMOUS_LOOP.md").read_text(encoding="utf-8")
           assert state.get("schema") == "project-state/v1", "unexpected state format"
-          assert state.get("repository") == "r20942097-hue/s", "unexpected repository"
+          assert state.get("repository") == "r20942097-hue/ad", "unexpected repository"
           assert guidance.strip(), "general guidance is empty"
           assert "AGENTS.md" in handoff and "AGENTS.md" in loop, "missing source-of-truth reference"
           print("PASS: live Git source references and nonduplicated state")
@@ -84,16 +102,18 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.13'
+          python-version: '3.14'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
+          node-version: '26'
       - name: Prepare pinned, hash-verified engine
         run: python scripts/prepare_engine.py --directory "$RUNNER_TEMP/filter-engine"
       - name: Install locked optional secondary engine
         run: npm ci --prefix verification/ghostery --ignore-scripts --no-audit --no-fund
       - name: Install locked AGLint (MIT, filter-list linter)
         run: npm ci --prefix verification/aglint --ignore-scripts --no-audit --no-fund
+      - name: Check JS verification scripts syntax
+        run: node --check scripts/check_engine.mjs && node --check scripts/export_browser_fixtures.mjs
       - name: Lint filter lists with AGLint
         run: git ls-files -z '*.txt' | xargs -0 verification/aglint/node_modules/.bin/aglint --no-colors
       - name: Check with uBlock Origin and Ghostery engines
@@ -115,7 +135,7 @@ jobs:
       - name: Show interpreter version
         run: python --version
       - name: Run filter regression tests
-        run: python -m unittest discover -s tests -p 'test_*.py' -v
+        run: python -m compileall -q scripts tests && python -m unittest discover -s tests -p 'test_*.py' -v && python scripts/verify.py --list >/dev/null && python scripts/validate_lists.py --help >/dev/null && python scripts/generate_lists.py --help >/dev/null && python scripts/check_subscription_contract.py --help >/dev/null && python scripts/prepare_engine.py --help >/dev/null && python scripts/audit_upstream.py --help >/dev/null
       - name: Validate all filter lists
         run: python scripts/validate_lists.py
       - name: Verify generated network lists

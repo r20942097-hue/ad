@@ -1,9 +1,10 @@
 import copy
 import json
-from pathlib import Path
 import sys
-from tempfile import TemporaryDirectory
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import generate_lists as generation
@@ -11,7 +12,7 @@ import generate_lists as generation
 
 class GenerationTests(unittest.TestCase):
     def setUp(self):
-        self.data = json.loads(generation.PROFILE_PATH.read_text())
+        self.data = json.loads(generation.PROFILE_PATH.read_text(encoding='utf-8'))
 
     def test_duplicate_json_keys_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "duplicate JSON key"):
@@ -31,9 +32,9 @@ class GenerationTests(unittest.TestCase):
                     else:
                         data['outputs'][0]['headers'].append('! Note: ' + injected)
                     root = Path(tmp)
-                    (root / 'ad.txt').write_text('keep')
+                    (root / 'ad.txt').write_text('keep', encoding='utf-8')
                     self.assertTrue(generation.generate(data, {'s': root}))
-                    self.assertEqual((root / 'ad.txt').read_text(), 'keep')
+                    self.assertEqual((root / 'ad.txt').read_text(encoding='utf-8'), 'keep')
 
     def test_rule_paths_cannot_inject_a_second_line_or_controls(self):
         for separator in ['\n', '\r', '\t', '\0', '\x7f', '\x80', '\x85', '\x9f', '\u2028', '\u2029']:
@@ -41,9 +42,9 @@ class GenerationTests(unittest.TestCase):
                 data = copy.deepcopy(self.data)
                 data['rule_sets']['ads-core']['rules'][0] = '||doubleclick.net/path' + separator + '||unreviewed.example^$third-party'
                 root = Path(tmp)
-                (root / 'ad.txt').write_text('keep')
+                (root / 'ad.txt').write_text('keep', encoding='utf-8')
                 self.assertTrue(generation.generate(data, {'s':root}))
-                self.assertEqual((root / 'ad.txt').read_text(), 'keep')
+                self.assertEqual((root / 'ad.txt').read_text(encoding='utf-8'), 'keep')
                 self.assertEqual(len(list(root.iterdir())), 1)
 
     def test_c1_controls_are_invalid_in_labels_and_headers(self):
@@ -69,9 +70,9 @@ class GenerationTests(unittest.TestCase):
                     else:
                         data['rule_sets']['privacy-core']['rules'][0] = '||example.test/path' + character + '$third-party'
                     root = Path(tmp)
-                    (root / 'ad.txt').write_text('keep')
+                    (root / 'ad.txt').write_text('keep', encoding='utf-8')
                     self.assertTrue(generation.generate(data, {'s':root}))
-                    self.assertEqual((root / 'ad.txt').read_text(), 'keep')
+                    self.assertEqual((root / 'ad.txt').read_text(encoding='utf-8'), 'keep')
                     self.assertEqual(len(list(root.iterdir())), 1)
 
     def test_components_over_255_characters_are_rejected_before_writes(self):
@@ -82,9 +83,9 @@ class GenerationTests(unittest.TestCase):
                 data['outputs'][-1]['scope'] = 's'
                 data['outputs'][-1]['path'] = path
                 root = Path(tmp)
-                (root / 'ad.txt').write_text('keep')
+                (root / 'ad.txt').write_text('keep', encoding='utf-8')
                 self.assertTrue(generation.generate(data, {'s':root}))
-                self.assertEqual((root / 'ad.txt').read_text(), 'keep')
+                self.assertEqual((root / 'ad.txt').read_text(encoding='utf-8'), 'keep')
                 self.assertEqual(len(list(root.iterdir())), 1)
         data = copy.deepcopy(self.data)
         data['outputs'][0]['includes'] = ['a'*252+'.txt']
@@ -108,23 +109,23 @@ class GenerationTests(unittest.TestCase):
                 output['path'] = path
                 data['outputs'].append(output)
                 root = Path(tmp)
-                (root / 'ad.txt').write_text('keep')
+                (root / 'ad.txt').write_text('keep', encoding='utf-8')
                 errors = generation.generate(data, {'s': root})
                 self.assertTrue(any('conflicting' in error for error in errors))
-                self.assertEqual((root / 'ad.txt').read_text(), 'keep')
+                self.assertEqual((root / 'ad.txt').read_text(encoding='utf-8'), 'keep')
 
     def test_existing_path_conflicts_are_detected_before_any_output_is_written(self):
         for conflict in ['parent-file', 'target-directory']:
             with self.subTest(conflict=conflict), TemporaryDirectory() as tmp:
                 root = Path(tmp)
-                (root / 'ad.txt').write_text('keep')
+                (root / 'ad.txt').write_text('keep', encoding='utf-8')
                 if conflict == 'parent-file':
-                    (root / 'v2').write_text('keep parent')
+                    (root / 'v2').write_text('keep parent', encoding='utf-8')
                 else:
                     (root / 'v2/ad.txt').mkdir(parents=True)
                 with self.assertRaisesRegex(ValueError, 'not a regular'):
                     generation.generate(self.data, {'s': root})
-                self.assertEqual((root / 'ad.txt').read_text(), 'keep')
+                self.assertEqual((root / 'ad.txt').read_text(encoding='utf-8'), 'keep')
                 self.assertFalse((root / 'tracking.txt').exists())
 
     def test_scope_and_hostname_types_are_validation_errors(self):
@@ -156,6 +157,7 @@ class GenerationTests(unittest.TestCase):
             root = Path(tmp)
             self.assertEqual(generation.generate(self.data, {'s': root}), [])
             before = (root / 'ad.txt').read_bytes()
+            self.assertNotIn(b'\r', before)
             self.assertEqual(generation.generate(self.data, {'s': root}), [])
             self.assertEqual((root / 'ad.txt').read_bytes(), before)
             self.assertEqual(generation.generate(self.data, {'s': root}, check=True), [])
@@ -173,10 +175,10 @@ class GenerationTests(unittest.TestCase):
     def test_bad_profile_does_not_modify_outputs(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / 'ad.txt').write_text('keep')
+            (root / 'ad.txt').write_text('keep', encoding='utf-8')
             self.data['outputs'][0]['path'] = '../outside.txt'
             self.assertTrue(generation.generate(self.data, {'s': root}))
-            self.assertEqual((root / 'ad.txt').read_text(), 'keep')
+            self.assertEqual((root / 'ad.txt').read_text(encoding='utf-8'), 'keep')
 
     def test_mirror_is_not_written_without_explicit_root(self):
         with TemporaryDirectory() as tmp:
@@ -187,19 +189,63 @@ class GenerationTests(unittest.TestCase):
     def test_in_tree_symlink_output_is_rejected(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / 'target.txt').write_text('keep')
-            (root / 'ad.txt').symlink_to('target.txt')
+            (root / 'target.txt').write_text('keep', encoding='utf-8')
+            out = root / 'ad.txt'
+            try:
+                out.symlink_to('target.txt')
+            except (OSError, NotImplementedError) as exc:
+                if not isinstance(exc, NotImplementedError) and getattr(exc, 'winerror', None) != 1314:
+                    raise
+                orig_is_symlink = Path.is_symlink
+                linked = {out, out.resolve()}
+                with patch.object(Path, 'is_symlink', autospec=True, side_effect=lambda p: p in linked or orig_is_symlink(p)):
+                    with self.assertRaises(ValueError):
+                        generation.generate(self.data, {'s': root})
+                self.assertEqual((root / 'target.txt').read_text(encoding='utf-8'), 'keep')
+                return
             with self.assertRaises(ValueError):
                 generation.generate(self.data, {'s': root})
-            self.assertEqual((root / 'target.txt').read_text(), 'keep')
+            self.assertEqual((root / 'target.txt').read_text(encoding='utf-8'), 'keep')
 
     def test_stale_output_is_detected(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             generation.generate(self.data, {'s': root})
-            (root / 'ad.txt').write_text('stale')
+            (root / 'ad.txt').write_text('stale', encoding='utf-8')
             errors = generation.generate(self.data, {'s': root}, check=True)
             self.assertTrue(any('stale generated' in error for error in errors))
+
+    def test_main_rejects_symlinked_mirror_root_and_profile(self):
+        import contextlib
+        import io
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            mirror = root / 'mirror'
+            mirror.mkdir()
+            profile = root / 'filter-profiles.json'
+            profile.write_text('{}', encoding='utf-8')
+            orig_is_symlink = Path.is_symlink
+
+            err = io.StringIO()
+            with (
+                patch.object(sys, 'argv', ['generate_lists.py', '--check', '--mirror-root', str(mirror)]),
+                patch.object(Path, 'is_symlink', autospec=True, side_effect=lambda p: p == mirror or orig_is_symlink(p)),
+                contextlib.redirect_stderr(err),
+            ):
+                with self.assertRaises(SystemExit) as raised:
+                    generation.main()
+            self.assertEqual(raised.exception.code, 2)
+            self.assertIn('non-symlink directory', err.getvalue())
+
+            out = io.StringIO()
+            with (
+                patch.object(sys, 'argv', ['generate_lists.py', '--check']),
+                patch.object(generation, 'PROFILE_PATH', profile),
+                patch.object(Path, 'is_symlink', autospec=True, side_effect=lambda p: p == profile or orig_is_symlink(p)),
+                contextlib.redirect_stdout(out),
+            ):
+                self.assertEqual(generation.main(), 1)
+            self.assertIn('symlink profile or root is forbidden', out.getvalue())
 
 
 if __name__ == '__main__':
