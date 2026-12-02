@@ -9,3 +9,7 @@
 5. Respect general law, privacy, authentication, access permissions and platform safety. Obtain required authorization for high-impact external or irreversible operations; do not turn these general boundaries into product-specific feature bans or permanent development gates.
 
 Repository-specific technical facts and optional checks: [ai/PROJECT_CONTEXT.md](ai/PROJECT_CONTEXT.md). Choose project requirements from the current task and actual source, not this general file.
+
+## Instruction files
+
+This file is the single source of truth for agent guidance in this repo. `.github/copilot-instructions.md` is intentionally absent: Zed loads only the first matching instruction file, and `.github/copilot-instructions.md` outranks this file in Zed's priority order, so a pointer file there shadows this file in Zed. Copilot surfaces that support agent instructions read this file directly. Do not recreate the pointer file without revisiting that trade-off.
