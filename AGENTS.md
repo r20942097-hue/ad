@@ -12,4 +12,4 @@ Repository-specific technical facts and optional checks: [ai/PROJECT_CONTEXT.md]
 
 ## Instruction files
 
-This file is the single source of truth for agent guidance in this repo. `.github/copilot-instructions.md` is intentionally absent: Zed loads only the first matching instruction file, and `.github/copilot-instructions.md` outranks this file in Zed's priority order, so a pointer file there shadows this file in Zed. Copilot surfaces that support agent instructions read this file directly. Do not recreate the pointer file without revisiting that trade-off.
+This file is the single source of truth for agent guidance in this repo. `.github/copilot-instructions.md` is intentionally absent: Zed loads only the first matching instruction file, and `.github/copilot-instructions.md` outranks this file in Zed's priority order, so a pointer file there shadows this file in Zed. Copilot surfaces that support agent instructions (CLI, cloud agent, code review) read this file directly; Copilot Chat on github.com does not read AGENTS.md, so it receives no repo instructions in this repo. Do not recreate the pointer file without revisiting that trade-off.
