@@ -1,6 +1,6 @@
 # Repository Instructions — ad (legacy identifier: s)
 
-> Canonical instruction file for `r20942097-hue/ad`. [CLAUDE.md](CLAUDE.md), [.cursor/rules/agents.mdc](.cursor/rules/agents.mdc), and [.github/copilot-instructions.md](.github/copilot-instructions.md) are thin entrypoints referencing this file. Keep shared rules here.
+> Canonical instruction file for `r20942097-hue/ad`. [CLAUDE.md](CLAUDE.md) and [.cursor/rules/agents.mdc](.cursor/rules/agents.mdc) are thin entrypoints referencing this file. Keep shared rules here.
 
 ## 1. Quick Start (Vibe Coding & Verification)
 
@@ -41,3 +41,7 @@
 - **Stage 2 (Full Gate)**: Run `C:\Users\vanro\AppData\Local\Programs\Python\Python315\python.exe -B scripts/verify.py` once before final reporting (`4/4 checks passed`).
 - **Filter Diff Skill**: [.agents/skills/filter-list-diff-guard/SKILL.md](.agents/skills/filter-list-diff-guard/SKILL.md)
 - **L2 Evidence Gate**: Never claim fixed/passed from inspection alone; cite fresh command `exit code 0` or report `UNVERIFIED`.
+
+## Instruction files
+
+This file is the single source of truth for agent guidance in this repo. `.github/copilot-instructions.md` is intentionally absent: Zed loads only the first matching instruction file, and `.github/copilot-instructions.md` outranks this file in Zed's priority order, so a pointer file there shadows this file in Zed. Copilot surfaces that support agent instructions (CLI, cloud agent, code review) read this file directly; Copilot Chat on github.com does not read AGENTS.md, so it receives no repo instructions in this repo. Do not recreate the pointer file without revisiting that trade-off.

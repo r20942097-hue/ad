@@ -107,18 +107,19 @@ class PublicPreCommitScopeTests(unittest.TestCase):
 
     def test_instruction_entrypoints_and_templates_are_consistent(self) -> None:
         agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
-        for ref in ("[CLAUDE.md](CLAUDE.md)", "[.cursor/rules/agents.mdc](.cursor/rules/agents.mdc)", "[.github/copilot-instructions.md](.github/copilot-instructions.md)"):
+        for ref in ("[CLAUDE.md](CLAUDE.md)", "[.cursor/rules/agents.mdc](.cursor/rules/agents.mdc)"):
             self.assertIn(ref, agents)
 
         self.assertLessEqual(len(agents.splitlines()), 100)
         self.assertLessEqual(len(agents.encode("utf-8")), 24576)
         self.assertFalse((ROOT / "CLAUDE.local.md").exists())
         self.assertFalse((ROOT / "AGENTS.override.md").exists())
+        self.assertFalse((ROOT / ".github/copilot-instructions.md").exists())
 
         claude_lines = [ln.strip() for ln in (ROOT / "CLAUDE.md").read_text(encoding="utf-8").splitlines()]
         self.assertEqual(claude_lines, ["@AGENTS.md"])
 
-        for rel in (".cursor/rules/agents.mdc", ".github/copilot-instructions.md"):
+        for rel in (".cursor/rules/agents.mdc",):
             content = (ROOT / rel).read_text(encoding="utf-8")
             self.assertIn("AGENTS.md", content)
             self.assertIn("No separate rules here.", content)
