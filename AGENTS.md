@@ -37,8 +37,8 @@
 - **Shared Invariants**: Enforce zero secrets/credentials/tokens, zero trailing whitespace on edited files, and deterministic UTF-8 LF outputs.
 
 ## 4. Two-Stage Quiet Verification & Skills
-- **Stage 1 (Targeted Smoke)**: During iteration, run `C:\Users\vanro\AppData\Local\Programs\Python\Python315\python.exe -B scripts/verify.py --check <pattern>` (if `python` is not on `PATH`) and verify zero trailing whitespace on edited files.
-- **Stage 2 (Full Gate)**: Run `C:\Users\vanro\AppData\Local\Programs\Python\Python315\python.exe -B scripts/verify.py` once before final reporting (`4/4 checks passed`).
+- **Stage 1 (Targeted Smoke)**: During iteration, run `python -B scripts/verify.py --check <pattern>` (use the Python 3.15 installation path if `python` is not on `PATH`) and verify zero trailing whitespace on edited files.
+- **Stage 2 (Full Gate)**: Run `python -B scripts/verify.py` once before final reporting (`4/4 checks passed`).
 - **Filter Diff Skill**: [.agents/skills/filter-list-diff-guard/SKILL.md](.agents/skills/filter-list-diff-guard/SKILL.md)
 - **L2 Evidence Gate**: Never claim fixed/passed from inspection alone; cite fresh command `exit code 0` or report `UNVERIFIED`.
 
