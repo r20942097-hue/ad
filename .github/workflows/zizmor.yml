@@ -5,9 +5,11 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/**"
+      - ".github/requirements/zizmor-linux-x64.txt"
   pull_request:
     paths:
       - ".github/workflows/**"
+      - ".github/requirements/zizmor-linux-x64.txt"
   workflow_dispatch:
 
 permissions:
@@ -21,8 +23,6 @@ jobs:
   zizmor:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      ZIZMOR_VERSION: "1.33.1"
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,13 +30,15 @@ jobs:
           persist-credentials: false
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "latest-known"
+          version: "0.13.13"
+          checksum: "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9"
           require-checksums: true
-
-      - name: Populate cache with pinned zizmor
-        run: uvx "zizmor==${ZIZMOR_VERSION}" --version
+          enable-cache: false
 
       - name: Run zizmor offline audit
-        run: uvx "zizmor==${ZIZMOR_VERSION}" --offline --format=github .github/workflows
+        run: |
+          uv venv --no-python-downloads "$RUNNER_TEMP/zizmor-venv"
+          uv pip install --python "$RUNNER_TEMP/zizmor-venv/bin/python" --require-hashes --only-binary :all: -r .github/requirements/zizmor-linux-x64.txt
+          "$RUNNER_TEMP/zizmor-venv/bin/zizmor" --offline --format=github .github/workflows
