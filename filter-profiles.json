@@ -188,7 +188,6 @@
         "||tr.snapchat.com^$third-party",
         "||px.ads.linkedin.com^$third-party",
         "||static.ads-twitter.com^$third-party",
-        "||beacon.geniee.jp^$third-party",
         "||genieedmp.com^$third-party"
       ]
     },
