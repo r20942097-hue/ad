@@ -107,22 +107,17 @@ class PublicPreCommitScopeTests(unittest.TestCase):
 
     def test_instruction_entrypoints_and_templates_are_consistent(self) -> None:
         agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
-        for ref in ("[CLAUDE.md](CLAUDE.md)", "[.cursor/rules/agents.mdc](.cursor/rules/agents.mdc)"):
-            self.assertIn(ref, agents)
+        self.assertIn("[CLAUDE.md](CLAUDE.md)", agents)
 
         self.assertLessEqual(len(agents.splitlines()), 100)
         self.assertLessEqual(len(agents.encode("utf-8")), 24576)
         self.assertFalse((ROOT / "CLAUDE.local.md").exists())
         self.assertFalse((ROOT / "AGENTS.override.md").exists())
         self.assertFalse((ROOT / ".github/copilot-instructions.md").exists())
+        self.assertFalse((ROOT / ".cursor/rules/agents.mdc").exists())
 
         claude_lines = [ln.strip() for ln in (ROOT / "CLAUDE.md").read_text(encoding="utf-8").splitlines()]
         self.assertEqual(claude_lines, ["@AGENTS.md"])
-
-        for rel in (".cursor/rules/agents.mdc",):
-            content = (ROOT / rel).read_text(encoding="utf-8")
-            self.assertIn("AGENTS.md", content)
-            self.assertIn("No separate rules here.", content)
 
         pr_tpl = (ROOT / ".github" / "pull_request_template.md").read_text(encoding="utf-8")
         self.assertIn("python scripts/check_subscription_contract.py --json", pr_tpl)
@@ -145,7 +140,7 @@ class PublicPreCommitScopeTests(unittest.TestCase):
             text=True,
             encoding="utf-8",
         ).stdout.splitlines()
-        self.assertIn(".cursor/rules/agents.mdc", tracked)
+        self.assertNotIn(".cursor/rules/agents.mdc", tracked)
         root_resolved = ROOT.resolve()
         for rel_doc in tracked:
             doc = ROOT / rel_doc

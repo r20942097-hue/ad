@@ -124,7 +124,7 @@ def _check_npmrc(npmrc: Path) -> list[str]:
     kv: dict[str, str] = {}
     for line in npmrc.read_text(encoding="utf-8", errors="ignore").splitlines():
         s = line.strip()
-        if not s or s.startswith("#") or s.startswith(";") or "=" not in s:
+        if not s or s.startswith(("#", ";")) or "=" not in s:
             continue
         k, v = s.split("=", 1)
         kv[k.strip()] = v.strip()
@@ -175,7 +175,7 @@ def check_env_home(home: Path) -> list[str]:
             for req in ("Read(./.env)", "Edit(./.git/hooks/**)", "Write(./.git/hooks/**)"):
                 if req not in deny:
                     errors.append(f"claude settings.json: permissions.deny must block {req}")
-        except Exception as exc:
+        except (OSError, ValueError, KeyError, TypeError) as exc:
             errors.append(f"Invalid JSON in {claude_cfg}: {exc}")
 
     claude_ro = home / ".claude" / "readonly.settings.json"
@@ -188,7 +188,7 @@ def check_env_home(home: Path) -> list[str]:
             for required in ("Edit", "Write", "Read(./.env)"):
                 if required not in deny:
                     errors.append(f"claude readonly.settings.json: deny missing {required}")
-        except Exception as exc:
+        except (OSError, ValueError, KeyError, TypeError) as exc:
             errors.append(f"Invalid JSON in {claude_ro}: {exc}")
 
     mcp_cfg = home / ".gemini" / "config" / "mcp_config.json"
@@ -207,7 +207,7 @@ def check_env_home(home: Path) -> list[str]:
                     errors.append(
                         "mcp_config.json: context7 must use the official HTTPS serverUrl or an exact pinned npx package"
                     )
-        except Exception as exc:
+        except (OSError, ValueError, KeyError, TypeError) as exc:
             errors.append(f"Invalid JSON in {mcp_cfg}: {exc}")
 
     zed_cfg = _find_zed_config(home)
@@ -220,7 +220,7 @@ def check_env_home(home: Path) -> list[str]:
                 errors.append("zed settings: telemetry.diagnostics must be false")
             if data.get("agent", {}).get("auto_generate_thread_titles") is not False:
                 errors.append("zed settings: agent.auto_generate_thread_titles must be false")
-        except Exception as exc:
+        except (OSError, ValueError, KeyError, TypeError) as exc:
             errors.append(f"Invalid JSON in {zed_cfg}: {exc}")
 
     codex_cfg = home / ".codex" / "config.toml"
@@ -243,7 +243,7 @@ def check_env_home(home: Path) -> list[str]:
                     errors.append("codex config.toml: sandbox_mode must be 'workspace-write'")
                 if t.get("sandbox_workspace_write", {}).get("network_access") is not False:
                     errors.append("codex config.toml: network_access must be false")
-            except Exception as exc:
+            except (OSError, ValueError, KeyError, TypeError) as exc:
                 errors.append(f"Invalid TOML in {codex_cfg}: {exc}")
         if codex_rev.is_file():
             try:
@@ -252,7 +252,7 @@ def check_env_home(home: Path) -> list[str]:
                     errors.append("codex review.config.toml: sandbox_mode must be 'read-only'")
                 if t.get("approval_policy") != "on-request":
                     errors.append("codex review.config.toml: approval_policy must be 'on-request'")
-            except Exception as exc:
+            except (OSError, ValueError, KeyError, TypeError) as exc:
                 errors.append(f"Invalid TOML in {codex_rev}: {exc}")
 
     errors.extend(_check_npmrc(home / ".npmrc"))
@@ -303,16 +303,15 @@ def check_workflows(repo: Path) -> list[str]:
             errors.append(f"{repo.name}/{rel}: missing explicit least-privilege permissions block")
 
         for idx, line in enumerate(lines, 1):
-            if line.endswith(" ") or line.endswith("\t"):
+            if line.endswith((" ", "\t")):
                 errors.append(f"{repo.name}/{rel}:{idx}: trailing whitespace")
             m = USES_RE.match(line)
             if m:
                 ref = m.group(1).strip("'\"")
-                if not ref.startswith("./") and not ref.startswith("docker://"):
-                    if not SHA_PIN_RE.search(ref):
-                        errors.append(
-                            f"{repo.name}/{rel}:{idx}: external action '{ref}' is not pinned to a 40-char commit SHA"
-                        )
+                if not ref.startswith(("./", "docker://")) and not SHA_PIN_RE.search(ref):
+                    errors.append(
+                        f"{repo.name}/{rel}:{idx}: external action '{ref}' is not pinned to a 40-char commit SHA"
+                    )
             if UNTRUSTED_EVENT_EXPR_RE.search(line):
                 errors.append(
                     f"{repo.name}/{rel}:{idx}: untrusted github.event expression detected (pass via env:)"
@@ -352,7 +351,7 @@ def check_repo(repo: Path) -> list[str]:
             errors.append(f"{repo.name}: AGENTS.md missing L2 Evidence Gate token UNVERIFIED")
         ws_count = 0
         for idx, line in enumerate(lines, 1):
-            if line.endswith(" ") or line.endswith("\t"):
+            if line.endswith((" ", "\t")):
                 errors.append(f"{repo.name}: AGENTS.md:{idx} has trailing whitespace")
                 ws_count += 1
                 if ws_count >= MAX_PER_FILE_REPORTS:
@@ -413,7 +412,7 @@ def check_repo(repo: Path) -> list[str]:
                     perms = mdata.get("permissions", []) + mdata.get("optional_permissions", [])
                     if any("declarativeNetRequest" in str(p) for p in perms):
                         errors.append(f"{repo.name}/{rel}: DNR=0 violation in manifest permissions")
-                except Exception as exc:
+                except (OSError, ValueError, KeyError, TypeError) as exc:
                     errors.append(f"{repo.name}/{rel}: invalid manifest JSON ({exc})")
                 continue
 
@@ -426,7 +425,7 @@ def check_repo(repo: Path) -> list[str]:
             errors.extend(check_invisible_unicode(text, f"{repo.name}/{rel}"))
             file_errs = 0
             for idx, line in enumerate(text.splitlines(), 1):
-                if line.endswith(" ") or line.endswith("\t"):
+                if line.endswith((" ", "\t")):
                     errors.append(f"{repo.name}/{rel}:{idx}: trailing whitespace")
                     file_errs += 1
                 for label, pattern in FORBIDDEN_CODE_PATTERNS:
