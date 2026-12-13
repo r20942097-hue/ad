@@ -1,6 +1,6 @@
 # Repository Instructions — ad (legacy identifier: s)
 
-> Canonical instruction file for `r20942097-hue/ad`. [CLAUDE.md](CLAUDE.md) and [.cursor/rules/agents.mdc](.cursor/rules/agents.mdc) are thin entrypoints referencing this file. Keep shared rules here.
+> Canonical instruction file for `r20942097-hue/ad`. [CLAUDE.md](CLAUDE.md) is a thin entrypoint referencing this file (Cursor reads AGENTS.md natively). Keep shared rules here.
 
 ## 1. Quick Start (Vibe Coding & Verification)
 
@@ -37,8 +37,8 @@
 - **Shared Invariants**: Enforce zero secrets/credentials/tokens, zero trailing whitespace on edited files, and deterministic UTF-8 LF outputs.
 
 ## 4. Two-Stage Quiet Verification & Skills
-- **Stage 1 (Targeted Smoke)**: During iteration, run `python -B scripts/verify.py --check <pattern>` (use the Python 3.15 installation path if `python` is not on `PATH`) and verify zero trailing whitespace on edited files.
-- **Stage 2 (Full Gate)**: Run `python -B scripts/verify.py` once before final reporting (`4/4 checks passed`).
+- **Stage 1 (Targeted Smoke)**: During iteration, run `python -B scripts/verify.py --check <pattern>` and verify zero trailing whitespace on edited files.
+- **Stage 2 (Full Gate)**: Run `python -B scripts/verify.py` once before final reporting.
 - **Filter Diff Skill**: [.agents/skills/filter-list-diff-guard/SKILL.md](.agents/skills/filter-list-diff-guard/SKILL.md)
 - **L2 Evidence Gate**: Never claim fixed/passed from inspection alone; cite fresh command `exit code 0` or report `UNVERIFIED`.
 
