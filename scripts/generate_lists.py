@@ -7,7 +7,7 @@ import os
 import re
 import sys
 import tempfile
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,12 +56,12 @@ def validate_profiles(data):
         errors.append("version must use YYYYMMDD.N")
     else:
         try:
-            datetime.strptime(version[:8], "%Y%m%d")
+            datetime.strptime(version[:8], "%Y%m%d").replace(tzinfo=timezone.utc)
         except ValueError:
             errors.append("invalid version date")
     reviewed = data.get("reviewed_at")
     try:
-        if not isinstance(reviewed, str) or datetime.strptime(reviewed, "%Y-%m-%d").date().isoformat() != reviewed:
+        if not isinstance(reviewed, str) or datetime.strptime(reviewed, "%Y-%m-%d").replace(tzinfo=timezone.utc).date().isoformat() != reviewed:
             raise ValueError()
     except ValueError:
         errors.append("reviewed_at must use YYYY-MM-DD")

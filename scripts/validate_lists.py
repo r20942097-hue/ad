@@ -2,7 +2,7 @@
 import argparse
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,7 +47,7 @@ def validate(root=ROOT):
             errors.append(f"{name}: invalid version")
         else:
             try:
-                datetime.strptime(version[:8], "%Y%m%d")
+                datetime.strptime(version[:8], "%Y%m%d").replace(tzinfo=timezone.utc)
             except ValueError:
                 errors.append(f"{name}: invalid version date")
         if not re.fullmatch(r"[1-9]\d* days?", metadata.get("Expires", "")):
@@ -59,8 +59,8 @@ def validate(root=ROOT):
         metadata_by_path[path] = metadata
         seen = set()
         graph[path] = []
-        for number, line in enumerate(lines, 1):
-            line = line.strip()
+        for number, raw_line in enumerate(lines, 1):
+            line = raw_line.strip()
             if line.startswith("!#include"):
                 target_name = line[len("!#include"):].strip()
                 target = path.parent / target_name
