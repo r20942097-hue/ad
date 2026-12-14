@@ -126,9 +126,11 @@ def validate_profiles(data):
             errors.append(f"{path}: output Version must match the profile version")
         if not re.fullmatch(r'[1-9]\d* days?', values.get('Expires', '')):
             errors.append(f"{path}: Expires must be a positive number of days")
-        for key in ('Homepage', 'Subscription'):
-            if not values.get(key, '').startswith('https://'):
-                errors.append(f"{path}: {key} must use HTTPS")
+        errors.extend(
+            f"{path}: {key} must use HTTPS"
+            for key in ('Homepage', 'Subscription')
+            if not values.get(key, '').startswith('https://')
+        )
         keys = output.get("rule_sets")
         if not isinstance(keys, list) or not keys or any(not isinstance(key, str) or key not in sets for key in keys):
             errors.append(f"{path}: unknown rule set")
@@ -153,8 +155,10 @@ def validate_profiles(data):
 
 def render(data, output):
     lines = ['[Adblock Plus 2.0]']
-    for header in output['headers']:
-        lines.append(header.replace('{version}', data['version']).replace('{reviewed_at}', data['reviewed_at']))
+    lines.extend(
+        header.replace('{version}', data['version']).replace('{reviewed_at}', data['reviewed_at'])
+        for header in output['headers']
+    )
     lines += ['! Generated: filter-profiles.json via scripts/generate_lists.py', '!']
     for key in output['rule_sets']:
         entry = data['rule_sets'][key]
