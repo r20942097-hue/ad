@@ -172,9 +172,11 @@ def check_env_home(home: Path) -> list[str]:
             if data.get("disableSkillShellExecution") is not True:
                 errors.append("claude settings.json: disableSkillShellExecution must be true")
             deny = data.get("permissions", {}).get("deny", [])
-            for req in ("Read(./.env)", "Edit(./.git/hooks/**)", "Write(./.git/hooks/**)"):
-                if req not in deny:
-                    errors.append(f"claude settings.json: permissions.deny must block {req}")
+            errors.extend(
+                f"claude settings.json: permissions.deny must block {req}"
+                for req in ("Read(./.env)", "Edit(./.git/hooks/**)", "Write(./.git/hooks/**)")
+                if req not in deny
+            )
         except (OSError, ValueError, KeyError, TypeError) as exc:
             errors.append(f"Invalid JSON in {claude_cfg}: {exc}")
 
@@ -185,9 +187,11 @@ def check_env_home(home: Path) -> list[str]:
         try:
             data = json.loads(claude_ro.read_text(encoding="utf-8"))
             deny = data.get("permissions", {}).get("deny", [])
-            for required in ("Edit", "Write", "Read(./.env)"):
-                if required not in deny:
-                    errors.append(f"claude readonly.settings.json: deny missing {required}")
+            errors.extend(
+                f"claude readonly.settings.json: deny missing {required}"
+                for required in ("Edit", "Write", "Read(./.env)")
+                if required not in deny
+            )
         except (OSError, ValueError, KeyError, TypeError) as exc:
             errors.append(f"Invalid JSON in {claude_ro}: {exc}")
 
@@ -226,9 +230,9 @@ def check_env_home(home: Path) -> list[str]:
     codex_cfg = home / ".codex" / "config.toml"
     codex_rev = home / ".codex" / "review.config.toml"
     codex_rules = home / ".codex" / "rules" / "default.rules"
-    for p in (codex_cfg, codex_rev, codex_rules):
-        if not p.is_file():
-            errors.append(f"Missing {p}")
+    errors.extend(
+        f"Missing {p}" for p in (codex_cfg, codex_rev, codex_rules) if not p.is_file()
+    )
 
     if codex_rules.is_file():
         rtext = codex_rules.read_text(encoding="utf-8", errors="ignore")
@@ -321,15 +325,14 @@ def check_workflows(repo: Path) -> list[str]:
 
 
 def check_repo(repo: Path) -> list[str]:
-    errors: list[str] = []
     if not repo.is_dir():
         return [f"Repo path does not exist: {repo}"]
 
-    for shadow in SHADOW_RULE_FILES:
-        if (repo / shadow).exists():
-            errors.append(
-                f"{repo.name}: stale shadow rule file '{shadow}' overrides AGENTS.md in Zed (remove and consolidate into AGENTS.md)"
-            )
+    errors: list[str] = [
+        f"{repo.name}: stale shadow rule file '{shadow}' overrides AGENTS.md in Zed (remove and consolidate into AGENTS.md)"
+        for shadow in SHADOW_RULE_FILES
+        if (repo / shadow).exists()
+    ]
 
     agents_md = repo / "AGENTS.md"
     if not agents_md.is_file():

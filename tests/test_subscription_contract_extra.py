@@ -38,14 +38,14 @@ class ContractBoundaryTests(unittest.TestCase):
         self.assertEqual(check_path(self.root, 'ad.txt'), ['file unreadable as UTF-8'])
 
     def test_title_required_nonempty_unique(self):
-        for name, replacement in zip(PUBLIC[:3], ['', '! Title:   \n', '! Title: A\n! Title: B\n']):
+        for name, replacement in zip(PUBLIC[:3], ['', '! Title:   \n', '! Title: A\n! Title: B\n'], strict=True):
             with self.subTest(name=name):
                 self.rewrite(name, '! Title: Test\n', replacement)
                 self.assertIn('title metadata missing or duplicated', check_path(self.root, name))
 
     def test_homepage_required_unique_correct(self):
         old = '! Homepage: https://github.com/r20942097-hue/s\n'
-        for name, replacement in zip(PUBLIC[:3], ['', '! Homepage: https://example.invalid/\n', old + old]):
+        for name, replacement in zip(PUBLIC[:3], ['', '! Homepage: https://example.invalid/\n', old + old], strict=True):
             with self.subTest(name=name):
                 self.rewrite(name, old, replacement)
                 self.assertIn('homepage metadata mismatch', check_path(self.root, name))
