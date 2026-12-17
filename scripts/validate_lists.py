@@ -2,7 +2,7 @@
 import argparse
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,7 +47,7 @@ def validate(root=ROOT):
             errors.append(f"{name}: invalid version")
         else:
             try:
-                datetime.strptime(version[:8], "%Y%m%d").replace(tzinfo=timezone.utc)
+                datetime.strptime(version[:8], "%Y%m%d").replace(tzinfo=UTC)
             except ValueError:
                 errors.append(f"{name}: invalid version date")
         if not re.fullmatch(r"[1-9]\d* days?", metadata.get("Expires", "")):
