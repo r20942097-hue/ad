@@ -43,9 +43,11 @@ class EnginePreparationTests(unittest.TestCase):
                     raise
                 orig_is_symlink = Path.is_symlink
                 linked = {cache, cache.resolve()}
-                with patch.object(Path, 'is_symlink', autospec=True, side_effect=lambda p: p in linked or orig_is_symlink(p)):
-                    with self.assertRaisesRegex(ValueError, 'symlink'):
-                        prepare_engine.download('https://example.org/', '0' * 64, cache, 100)
+                with (
+                    patch.object(Path, 'is_symlink', autospec=True, side_effect=lambda p: p in linked or orig_is_symlink(p)),
+                    self.assertRaisesRegex(ValueError, 'symlink'),
+                ):
+                    prepare_engine.download('https://example.org/', '0' * 64, cache, 100)
                 self.assertEqual((root / 'original').read_bytes(), b'keep')
                 return
             with self.assertRaisesRegex(ValueError, 'symlink'):
@@ -106,14 +108,18 @@ class EnginePreparationTests(unittest.TestCase):
                 self.assertIn('must not be a symlink', err.getvalue())
 
             sources_dir = engine_dir / 'sources'
-            with patch.object(Path, 'is_symlink', autospec=True, side_effect=lambda p: p == sources_dir or orig_is_symlink(p)):
-                with self.assertRaisesRegex(ValueError, 'must not be a symlink'):
-                    prepare_engine.prepare(engine_dir, lock)
+            with (
+                patch.object(Path, 'is_symlink', autospec=True, side_effect=lambda p: p == sources_dir or orig_is_symlink(p)),
+                self.assertRaisesRegex(ValueError, 'must not be a symlink'),
+            ):
+                prepare_engine.prepare(engine_dir, lock)
 
             manifest_path = engine_dir / 'manifest.json'
-            with patch.object(Path, 'is_symlink', autospec=True, side_effect=lambda p: p == manifest_path or orig_is_symlink(p)):
-                with self.assertRaisesRegex(ValueError, 'must not be a symlink'):
-                    prepare_engine.prepare(engine_dir, lock)
+            with (
+                patch.object(Path, 'is_symlink', autospec=True, side_effect=lambda p: p == manifest_path or orig_is_symlink(p)),
+                self.assertRaisesRegex(ValueError, 'must not be a symlink'),
+            ):
+                prepare_engine.prepare(engine_dir, lock)
 
             err = io.StringIO()
             with (

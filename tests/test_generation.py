@@ -198,9 +198,11 @@ class GenerationTests(unittest.TestCase):
                     raise
                 orig_is_symlink = Path.is_symlink
                 linked = {out, out.resolve()}
-                with patch.object(Path, 'is_symlink', autospec=True, side_effect=lambda p: p in linked or orig_is_symlink(p)):
-                    with self.assertRaises(ValueError):
-                        generation.generate(self.data, {'s': root})
+                with (
+                    patch.object(Path, 'is_symlink', autospec=True, side_effect=lambda p: p in linked or orig_is_symlink(p)),
+                    self.assertRaises(ValueError),
+                ):
+                    generation.generate(self.data, {'s': root})
                 self.assertEqual((root / 'target.txt').read_text(encoding='utf-8'), 'keep')
                 return
             with self.assertRaises(ValueError):
@@ -231,9 +233,9 @@ class GenerationTests(unittest.TestCase):
                 patch.object(sys, 'argv', ['generate_lists.py', '--check', '--mirror-root', str(mirror)]),
                 patch.object(Path, 'is_symlink', autospec=True, side_effect=lambda p: p == mirror or orig_is_symlink(p)),
                 contextlib.redirect_stderr(err),
+                self.assertRaises(SystemExit) as raised,
             ):
-                with self.assertRaises(SystemExit) as raised:
-                    generation.main()
+                generation.main()
             self.assertEqual(raised.exception.code, 2)
             self.assertIn('non-symlink directory', err.getvalue())
 
