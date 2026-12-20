@@ -1,0 +1,23 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "commands": {
+    "verify": {
+      "description": "Run full offline verification gate",
+      "template": "Run `python -B scripts/verify.py` from the repository root and report the exit code and any failures with file:line."
+    },
+    "generate": {
+      "description": "Regenerate derived filter lists from filter-profiles.json",
+      "template": "Run `python -B scripts/generate_lists.py --write` from the repository root and summarize changed output files."
+    },
+    "contract": {
+      "description": "Check subscription URL and header contract",
+      "template": "Run `python -B scripts/check_subscription_contract.py --json` from the repository root and report the exit code and any violations."
+    }
+  },
+  // Guard generated filter lists against accidental manual edits.
+  "permissions": [
+    { "action": "edit", "resource": "ad.txt", "effect": "ask" },
+    { "action": "edit", "resource": "tracking.txt", "effect": "ask" },
+    { "action": "edit", "resource": "v2/*", "effect": "ask" }
+  ]
+}
