@@ -25,11 +25,11 @@ def verified_sources(cache, snapshots, fetch=False):
         raise ValueError('symlink in snapshot cache')
     cache_root = Path(cache).resolve()
     if not isinstance(snapshots, dict) or not isinstance(snapshots.get('files'), list):
-        raise ValueError('invalid snapshot manifest')
+        raise ValueError('invalid snapshot manifest')  # noqa: TRY004
     records = []
     for record in snapshots['files']:
         if not isinstance(record, dict):
-            raise ValueError('invalid snapshot identity')
+            raise ValueError('invalid snapshot identity')  # noqa: TRY004
         repository, commit, relative = record.get('repository'), record.get('commit'), record.get('path')
         digest = record.get('sha256')
         if (not isinstance(repository, str)
@@ -70,11 +70,11 @@ def verified_sources(cache, snapshots, fetch=False):
 
 def audit(profiles, sources):
     if not isinstance(profiles, dict) or not isinstance(profiles.get('rule_sets'), dict):
-        raise ValueError('invalid filter profiles')
+        raise ValueError('invalid filter profiles')  # noqa: TRY004
     domains = {}
     for name, rule_set in profiles['rule_sets'].items():
         if not isinstance(rule_set, dict) or not isinstance(rule_set.get('rules'), list):
-            raise ValueError(f'invalid rule set: {name}')
+            raise ValueError(f'invalid rule set: {name}')  # noqa: TRY004
         for rule in rule_set['rules']:
             match = re.match(r'^\|\|([^/^$]+)', rule) if isinstance(rule, str) else None
             if match is None:

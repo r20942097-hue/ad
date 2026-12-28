@@ -1,6 +1,9 @@
 ---
 name: filter-list-diff-guard
-description: Compare old vs new generated ad-block filter lists to catch unintended rule drops, duplicates, or overly broad blocking rules.
+description: >-
+  Compare old vs new generated ad-block filter lists to catch unintended rule
+  drops, duplicates, or overly broad rules. Use when editing filter-profiles.json,
+  filter lists, or generator scripts (フィルター差分・重複・過剰ブロック検査).
 ---
 
 # Filter List Differential Guard

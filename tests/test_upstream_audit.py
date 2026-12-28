@@ -43,9 +43,8 @@ class UpstreamAuditTests(unittest.TestCase):
                 {'repository': 'owner/..', 'commit': 'a' * 40, 'path': 'ads.txt', 'sha256': '0' * 64},
                 {'repository': 'owner/repo', 'commit': 'a' * 40, 'path': 'ads.txt', 'sha256': 'not-sha256'},
             ):
-                with self.subTest(bad_rec=bad_rec):
-                    with self.assertRaisesRegex(ValueError, 'invalid snapshot identity'):
-                        audit_upstream.verified_sources(Path(tmp), {'files': [bad_rec]})
+                with self.subTest(bad_rec=bad_rec), self.assertRaisesRegex(ValueError, 'invalid snapshot identity'):
+                    audit_upstream.verified_sources(Path(tmp), {'files': [bad_rec]})
 
     def test_symlinked_cache_and_report_paths_are_rejected(self):
         import contextlib
@@ -58,9 +57,11 @@ class UpstreamAuditTests(unittest.TestCase):
             cache.mkdir()
             orig_is_symlink = Path.is_symlink
 
-            with patch.object(Path, 'is_symlink', autospec=True, side_effect=lambda p: p == cache or orig_is_symlink(p)):
-                with self.assertRaisesRegex(ValueError, 'symlink in snapshot cache'):
-                    audit_upstream.verified_sources(cache, {'files': []})
+            with (
+                patch.object(Path, 'is_symlink', autospec=True, side_effect=lambda p: p == cache or orig_is_symlink(p)),
+                self.assertRaisesRegex(ValueError, 'symlink in snapshot cache'),
+            ):
+                audit_upstream.verified_sources(cache, {'files': []})
 
             err = io.StringIO()
             with (
@@ -107,9 +108,8 @@ class UpstreamAuditTests(unittest.TestCase):
                 ({'rule_sets': {'ads': {'rules': 'not-a-list'}}}, 'invalid rule set: ads'),
                 ({'rule_sets': {'ads': {'rules': ['not-a-rule']}}}, 'unsupported rule in profile'),
             ):
-                with self.subTest(msg=msg):
-                    with self.assertRaisesRegex(ValueError, msg):
-                        audit_upstream.audit(bad_profiles, [])
+                with self.subTest(msg=msg), self.assertRaisesRegex(ValueError, msg):
+                    audit_upstream.audit(bad_profiles, [])
 
             cache = root / 'cache'
             report = root / 'report.json'
